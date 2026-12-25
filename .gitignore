@@ -1,0 +1,63 @@
+# =========================
+# Operating System Files
+# =========================
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+
+# =========================
+# IDE & Editor Files
+# =========================
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+*.sublime-workspace
+*.sublime-project
+
+# =========================
+# Secrets & Environment Files
+# =========================
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.jks
+*.p12
+backend/src/main/resources/application-local.yml
+backend/src/main/resources/application-local.properties
+
+# =========================
+# Backend (Java / Maven / Spring Boot)
+# =========================
+backend/target/
+backend/build/
+backend/*.jar
+backend/*.war
+backend/*.log
+backend/logs/
+backend/uploads/
+!backend/.mvn/wrapper/maven-wrapper.jar
+
+# =========================
+# Frontend (Node / Vite / React)
+# =========================
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.vite/
+frontend/*.log
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/pnpm-debug.log*
+frontend/coverage/
