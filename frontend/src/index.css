@@ -1,0 +1,51 @@
+:root {
+  --gs-primary: #1f4e79;
+  --gs-accent: #e07a22;
+  --gs-bg-start: #f4f7fb;
+  --gs-bg-end: #e9eff8;
+  --gs-text-muted: #556575;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: linear-gradient(135deg, var(--gs-bg-start), var(--gs-bg-end));
+  color: #1c2833;
+}
+
+.welcome-card {
+  max-width: 560px;
+  width: 100%;
+  border-radius: 1rem;
+  background-color: #ffffff;
+}
+
+.icon-badge {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: rgba(31, 78, 121, 0.1);
+  color: var(--gs-primary);
+}
+
+.welcome-title {
+  color: var(--gs-primary);
+  letter-spacing: -0.02em;
+}
+
+.welcome-subtitle {
+  color: var(--gs-text-muted);
+}
+
+.status-pill {
+  border-radius: 999px;
+  background-color: #eef7f1;
+  color: #1f6b3b;
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: #2e9e5b;
+}
