@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { FaMagic, FaSearch } from 'react-icons/fa';
 import { extractErrorMessage } from '../../api/axiosInstance';
 import { donateBook, getCategories, updateBook } from '../../api/bookApi';
 import Loading from '../../components/Loading';
@@ -32,6 +33,9 @@ export default function AddBook() {
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [isbnLoading, setIsbnLoading] = useState(false);
+  const [isbnFeedback, setIsbnFeedback] = useState({ type: '', text: '' });
+  const [coverPreview, setCoverPreview] = useState('');
 
   useEffect(() => {
     setForm({
@@ -77,6 +81,74 @@ export default function AddBook() {
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: '' }));
     setApiError('');
+  };
+
+  const handleIsbnLookup = async () => {
+    const rawIsbn = form.isbn.replace(/[-\s]/g, '').trim();
+    if (!rawIsbn || rawIsbn.length < 10) {
+      setIsbnFeedback({
+        type: 'warning',
+        text: 'Enter a valid 10- or 13-digit ISBN (e.g., 9780132350884).',
+      });
+      return;
+    }
+
+    setIsbnLoading(true);
+    setIsbnFeedback({ type: '', text: '' });
+    try {
+      const response = await fetch(
+        `https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(rawIsbn)}&format=json&jscmd=data`
+      );
+      if (!response.ok) {
+        throw new Error('Open Library lookup failed.');
+      }
+      const data = await response.json();
+      const entry = data[`ISBN:${rawIsbn}`];
+      if (!entry) {
+        setCoverPreview('');
+        setIsbnFeedback({
+          type: 'warning',
+          text: `No book found for ISBN ${rawIsbn}. You can enter details manually.`,
+        });
+        return;
+      }
+
+      const authors = Array.isArray(entry.authors)
+        ? entry.authors.map((a) => a.name).filter(Boolean).join(', ')
+        : '';
+      const publishers = Array.isArray(entry.publishers)
+        ? entry.publishers.map((p) => p.name).filter(Boolean).join(', ')
+        : '';
+      const editionParts = [entry.publish_date, publishers].filter(Boolean).join(' • ');
+      const coverUrl = entry.cover?.medium || entry.cover?.small || '';
+
+      setForm((prev) => ({
+        ...prev,
+        title: entry.title || prev.title,
+        author: authors || prev.author,
+        edition: editionParts || prev.edition,
+        description:
+          prev.description ||
+          (entry.subtitle
+            ? `${entry.title}: ${entry.subtitle}`
+            : entry.number_of_pages
+              ? `Published ${entry.publish_date || ''}${publishers ? ` by ${publishers}` : ''} (${entry.number_of_pages} pages).`.trim()
+              : ''),
+      }));
+      setErrors((prev) => ({ ...prev, title: '' }));
+      setCoverPreview(coverUrl);
+      setIsbnFeedback({
+        type: 'success',
+        text: `Auto-filled details for "${entry.title}" via Open Library.`,
+      });
+    } catch {
+      setIsbnFeedback({
+        type: 'danger',
+        text: 'Could not reach Open Library right now. Please enter details manually.',
+      });
+    } finally {
+      setIsbnLoading(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -145,6 +217,58 @@ export default function AddBook() {
       {apiError && <div className="alert alert-danger small">{apiError}</div>}
 
       <form onSubmit={handleSubmit} noValidate>
+        <div className="p-3 rounded-3 border bg-light mb-4">
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <span className="small fw-semibold gs-text-primary d-flex align-items-center gap-2">
+              <FaMagic className="gs-text-teal" />
+              Smart ISBN Auto-Fill
+            </span>
+            <span className="text-muted small">
+              Try sample: <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => setForm((prev) => ({ ...prev, isbn: '9780132350884' }))}>9780132350884</button>
+            </span>
+          </div>
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <input
+              id="isbn"
+              name="isbn"
+              type="text"
+              className="form-control form-control-sm flex-grow-1"
+              style={{ maxWidth: '280px' }}
+              value={form.isbn}
+              onChange={handleChange}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleIsbnLookup();
+                }
+              }}
+              placeholder="Enter 10- or 13-digit ISBN"
+            />
+            <button
+              type="button"
+              className="btn gs-btn-primary btn-sm px-3"
+              onClick={handleIsbnLookup}
+              disabled={isbnLoading}
+            >
+              <FaSearch className="me-1" />
+              {isbnLoading ? 'Looking up...' : 'Auto-Fill Details'}
+            </button>
+            {coverPreview && (
+              <img
+                src={coverPreview}
+                alt="Fetched book cover preview"
+                className="rounded border ms-auto"
+                style={{ height: '56px', width: 'auto', objectFit: 'cover' }}
+              />
+            )}
+          </div>
+          {isbnFeedback.text && (
+            <div className={`small mt-2 text-${isbnFeedback.type}`}>
+              {isbnFeedback.text}
+            </div>
+          )}
+        </div>
+
         <div className="row g-3">
           <div className="col-md-6">
             <label htmlFor="title" className="form-label fw-semibold">
@@ -238,7 +362,7 @@ export default function AddBook() {
             )}
           </div>
 
-          <div className="col-md-4">
+          <div className="col-md-6">
             <label htmlFor="language" className="form-label fw-semibold">
               Language
             </label>
@@ -252,9 +376,9 @@ export default function AddBook() {
             />
           </div>
 
-          <div className="col-md-4">
+          <div className="col-md-6">
             <label htmlFor="edition" className="form-label fw-semibold">
-              Edition
+              Edition / Publisher
             </label>
             <input
               id="edition"
@@ -262,20 +386,6 @@ export default function AddBook() {
               type="text"
               className="form-control"
               value={form.edition}
-              onChange={handleChange}
-            />
-          </div>
-
-          <div className="col-md-4">
-            <label htmlFor="isbn" className="form-label fw-semibold">
-              ISBN
-            </label>
-            <input
-              id="isbn"
-              name="isbn"
-              type="text"
-              className="form-control"
-              value={form.isbn}
               onChange={handleChange}
             />
           </div>

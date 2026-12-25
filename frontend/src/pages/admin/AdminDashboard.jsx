@@ -6,6 +6,8 @@ import {
   FaCheckCircle,
   FaClipboardList,
   FaClock,
+  FaDownload,
+  FaExternalLinkAlt,
   FaHandHoldingHeart,
   FaPlusCircle,
   FaUsers,
@@ -29,6 +31,7 @@ import {
 import Loading from '../../components/Loading';
 import StatusBadge from '../../components/StatusBadge';
 import { useToast } from '../../context/ToastContext';
+import { downloadCsv } from '../../utils/csvExport';
 
 export default function AdminDashboard() {
   const { toast } = useToast();
@@ -120,6 +123,67 @@ export default function AdminDashboard() {
     .sort((a, b) => b.value - a.value)
     .slice(0, 6);
 
+  const handleExportSummary = () => {
+    if (!stats) return;
+    downloadCsv(
+      'gyansetu-impact-summary.csv',
+      ['Metric', 'Value'],
+      [
+        ['Total Users', stats.totalUsers],
+        ['Total Donors', donorCount],
+        ['Total NGOs', stats.totalNgos],
+        ['Verified NGOs', stats.verifiedNgos],
+        ['Pending NGOs', stats.pendingNgos],
+        ['Total Books', stats.totalBooks],
+        ['Available Books', stats.availableBooks],
+        ['Total Requests', stats.totalRequests],
+        ['Pending Requests', stats.pendingRequests],
+        ['Delivered Donations', stats.deliveredRequests],
+        ['Exported At', new Date().toISOString()],
+      ]
+    );
+    toast.success('Impact summary CSV downloaded.');
+  };
+
+  const handleExportBooks = () => {
+    downloadCsv(
+      'gyansetu-books-report.csv',
+      ['ID', 'Title', 'Author', 'ISBN', 'Category', 'Condition', 'Quantity', 'Status', 'City', 'State'],
+      books.map((b) => [
+        b.id,
+        b.title,
+        b.author,
+        b.isbn,
+        b.categoryName,
+        b.bookCondition,
+        b.quantity,
+        b.status,
+        b.pickupCity,
+        b.pickupState,
+      ])
+    );
+    toast.success('Books report CSV downloaded.');
+  };
+
+  const handleExportRequests = () => {
+    downloadCsv(
+      'gyansetu-requests-report.csv',
+      ['ID', 'Book Title', 'NGO', 'Donor', 'Status', 'Created At'],
+      requests.map((r) => [
+        r.id,
+        r.bookTitle,
+        r.ngoOrganizationName,
+        r.donorName,
+        r.status,
+        r.createdAt,
+      ])
+    );
+    toast.success('Donation requests CSV downloaded.');
+  };
+
+  const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1';
+  const swaggerUrl = `${apiBase.replace(/\/api\/v1\/?$/, '')}/swagger-ui.html`;
+
   return (
     <div>
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
@@ -130,6 +194,39 @@ export default function AdminDashboard() {
           </p>
         </div>
         <div className="d-flex gap-2 flex-wrap">
+          <button
+            type="button"
+            className="btn gs-btn-outline-navy btn-sm px-3"
+            onClick={handleExportSummary}
+          >
+            <FaDownload className="me-1" />
+            Summary CSV
+          </button>
+          <button
+            type="button"
+            className="btn gs-btn-outline-navy btn-sm px-3"
+            onClick={handleExportBooks}
+          >
+            <FaDownload className="me-1" />
+            Books CSV
+          </button>
+          <button
+            type="button"
+            className="btn gs-btn-outline-navy btn-sm px-3"
+            onClick={handleExportRequests}
+          >
+            <FaDownload className="me-1" />
+            Requests CSV
+          </button>
+          <a
+            href={swaggerUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn gs-btn-outline-navy btn-sm px-3"
+          >
+            <FaExternalLinkAlt className="me-1" />
+            API Docs
+          </a>
           <Link to="/admin/ngos" className="btn gs-btn-accent btn-sm px-3">
             <FaCheckCircle className="me-1" />
             Verify NGOs ({stats?.pendingNgos ?? 0})
